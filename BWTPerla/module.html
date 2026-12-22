@@ -115,6 +115,13 @@
     .facts b { display: block; font-size: 13px; font-weight: 600; }
     .facts div { min-width: 0; }
 
+    .details { grid-area: details; display: none; gap: 14px 32px; }
+    .details h2 { margin: 0 0 4px; font-size: 1em; font-weight: 600; }
+    .details dl { margin: 0; }
+    .details dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+    .details dd { margin: 0; text-align: right; font-weight: 600; }
+    .details dd small { display: block; font-size: .85em; font-weight: 400; opacity: .68; }
+
     .empty { height: 100%; display: grid; place-content: center; text-align: center; padding: 0 10px; font-size: 14px; }
 
     /* Less important parts disappear step by step when the tile gets smaller. */
@@ -147,6 +154,47 @@
         .vessel { min-height: 0; }
         .salt-text .muted, .usage .muted { display: none; }
         .big { font-size: 22px; }
+    }
+
+    /* Maximized tile on a phone: everything below each other, scrollable. */
+    @container tile (max-width: 799px) and (min-height: 680px) {
+        .layout { grid-template: "notice" auto "tank" auto "info" auto "chart" auto "details" auto / minmax(0, 1fr); row-gap: 22px; height: auto; max-height: 100%; overflow-y: auto; font-size: 14px; }
+        .facts { display: none; }
+        .details { display: grid; }
+        .vessel { height: 150px; max-height: none; }
+        .tank { gap: 20px; }
+        .big { font-size: 38px; }
+        .usage > div:last-child, .salt-text .muted:last-child, .pipe-row .muted { display: block; }
+        .bars { height: 170px; }
+    }
+
+    /* Maximized tile on tablet, wall display or desktop. */
+    @container tile (min-width: 800px) and (min-height: 540px) {
+        .layout {
+            grid-template: "notice notice" auto "tank info" auto "tank chart" minmax(120px, 1fr) "details details" auto / clamp(190px, 22cqw, 300px) minmax(0, 1fr);
+            gap: clamp(14px, 2.6cqh, 26px) clamp(28px, 4cqw, 64px);
+            max-width: 1320px;
+            margin: 0 auto;
+            font-size: clamp(13px, 1.9cqh, 17px);
+        }
+        .facts { display: none; }
+        .details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px clamp(24px, 3cqw, 48px); }
+        .tank { flex-direction: column; align-items: stretch; gap: 14px; }
+        .vessel { flex: 1; width: 100%; height: auto; max-height: none; min-height: 0; aspect-ratio: auto; border-radius: 12px 12px 26px 26px; }
+        .salt { background-size: 20px 20px, 20px 20px, auto; background-position: 0 0, 10px 10px, 0 0; }
+        .salt-text { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: end; }
+        .salt-text > * { margin: 0 !important; }
+        .salt-text > :nth-child(1) { grid-area: 1 / 1; }
+        .salt-text > :nth-child(2) { grid-area: 2 / 1; }
+        .salt-text > :nth-child(3) { grid-area: 1 / 2; text-align: right; }
+        .salt-text > :nth-child(4) { grid-area: 2 / 2; text-align: right; }
+        .big { font-size: clamp(34px, 7cqh, 60px); }
+        .flow, .pipe-row b { font-size: clamp(18px, 3.2cqh, 28px); }
+        .pipe { height: 14px; border-radius: 7px; }
+        .chart { display: flex; flex-direction: column; min-height: 0; }
+        .bars { flex: 1; height: auto; min-height: 0; }
+        .bar { height: 100%; }
+        .axis { flex: none; font-size: .8em; height: 20px; }
     }
     @media (prefers-reduced-motion: reduce) { .flowing .pipe::after { animation: none; } .salt { transition: none; } }
 </style>
@@ -196,6 +244,7 @@
             <div class="axis muted num" id="axis"></div>
         </div>
         <div class="facts" id="facts"></div>
+        <div class="details" id="details"></div>
     </div>
 </div>
 
@@ -239,6 +288,7 @@
         $('hardOut').textContent = number(data.hardnessOut) + ' °dH';
 
         renderFacts(data);
+        renderDetails(data);
         renderChart();
     }
 
@@ -274,6 +324,64 @@
             value.textContent = fact[1];
             box.append(label, value);
             return box;
+        }));
+    }
+
+    // Full years or months since a date, e.g. "3 years ago".
+    function age(seconds) {
+        if (!seconds) { return ''; }
+        var then = new Date(seconds * 1000), now = new Date(state.updated * 1000);
+        var months = (now.getFullYear() - then.getFullYear()) * 12 + now.getMonth() - then.getMonth() - (now.getDate() < then.getDate() ? 1 : 0);
+        if (months < 1) { return ''; }
+        var years = Math.floor(months / 12);
+        return translate(years > 1 ? '%s years ago' : years === 1 ? '1 year ago' : months > 1 ? '%s months ago' : '1 month ago').replace('%s', years || months);
+    }
+
+    function renderDetails(data) {
+        var litres = function (value) { return number(value) + ' l'; };
+        var day = new Date(state.updated * 1000).getDate();
+        var regeneration = [];
+        data.columns.forEach(function (column, index) {
+            var suffix = data.columns.length > 1 ? ' ' + (index + 1) : '';
+            regeneration.push([translate('Last regeneration') + suffix, date(column.lastRegeneration, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })]);
+            regeneration.push([translate('Remaining capacity') + suffix, column.remaining === null ? '–' : '≈ ' + litres(column.remaining)]);
+        });
+        regeneration.push([translate('Regenerations'), number(data.regenerationCount)]);
+        regeneration.push([translate('Salt used in total'), data.saltTotal === null ? '–' : number(data.saltTotal / 1000) + ' kg']);
+
+        var groups = [
+            ['Water', [
+                [translate('This month'), litres(data.month)],
+                [translate('Average per day this month'), data.month === null ? '–' : litres(data.month / day)],
+                [translate('This year'), litres(data.year)],
+                [translate('Output since setup'), data.total === null ? '–' : (data.total / 1000).toLocaleString([], { maximumFractionDigits: 1 }) + ' m³']
+            ]],
+            ['Regeneration', regeneration],
+            ['Maintenance and device', [
+                [translate('Routine maintenance'), date(data.serviceCustomer), age(data.serviceCustomer)],
+                [translate('Expert maintenance'), date(data.serviceExpert), age(data.serviceExpert)],
+                [translate('Firmware'), data.firmware || '–']
+            ]]
+        ];
+        $('details').replaceChildren.apply($('details'), groups.map(function (group) {
+            var section = document.createElement('section'), title = document.createElement('h2'), list = document.createElement('dl');
+            title.textContent = translate(group[0]);
+            group[1].forEach(function (entry) {
+                var row = document.createElement('div'), label = document.createElement('dt'), value = document.createElement('dd');
+                label.className = 'muted';
+                label.textContent = entry[0];
+                value.className = 'num';
+                value.textContent = entry[1];
+                if (entry[2]) {
+                    var note = document.createElement('small');
+                    note.textContent = entry[2];
+                    value.append(note);
+                }
+                row.append(label, value);
+                list.append(row);
+            });
+            section.append(title, list);
+            return section;
         }));
     }
 

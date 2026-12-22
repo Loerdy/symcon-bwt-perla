@@ -29,6 +29,8 @@ Die Kachel funktioniert ohne Statusvariablen. Beim Abwählen wird eine Variable 
 
 Je nach Größe zeigt die Kachel mehr oder weniger: Salzfüllstand und Anlagenmeldung sind immer sichtbar, dazu kommen Tagesmenge, Wasserhärte und Durchfluss, das Verbrauchsdiagramm und zuletzt Regeneration, Restkapazität und Wartungen.
 
+Maximiert kommen Monats- und Jahresmenge, Tagesdurchschnitt, Anzahl der Regenerationen, Salzverbrauch und Firmware hinzu. Auf dem Smartphone lässt sich diese Ansicht scrollen.
+
 - „Heute aufbereitet“ und das Diagramm zählen das enthärtete Wasser. Der tatsächliche Verbrauch ist höher, weil die Anlage Rohwasser beimischt.
 - „Restkapazität“ ist berechnet: Kapazität der Säule (ml·°dH) geteilt durch die Rohwasserhärte.
 - Ohne Verbindung bleiben die letzten Werte stehen, mit Hinweis und Zeitstempel.

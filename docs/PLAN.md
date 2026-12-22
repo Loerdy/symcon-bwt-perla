@@ -43,8 +43,9 @@ $this->SetBuffer(self::BUFFER_STATE, json_encode($state, JSON_THROW_ON_ERROR));
 | `LastRegenerationColumn1/2`, `CapacityColumn1/2_ml_dH` | letzte Regeneration, Restkapazität |
 | `LastServiceCustomer`, `LastServiceTechnican` | Wartungen |
 | `HolidayModeStartTime` | Hinweis Urlaubsmodus |
-| `BlendedWaterSinceSetup_l`, `RegenerationCountSinceSetup` | nur optionale Variablen |
-| `Hardness…_CaCO3/_fH/_mmol_l`, `RegenerativSinceSetup_g`, `DosingSinceSetup_ml`, `WaterSinceSetup_l`, `RegenerationCounterColumn1/2` | nicht verwendet |
+| `BlendedWaterSinceSetup_l`, `RegenerationCountSinceSetup` | maximierte Kachel, optionale Variablen |
+| `RegenerativSinceSetup_g`, `FirmwareVersion` | maximierte Kachel |
+| `Hardness…_CaCO3/_fH/_mmol_l`, `DosingSinceSetup_ml`, `WaterSinceSetup_l`, `RegenerationCounterColumn1/2` | nicht verwendet |
 
 ## 4. Schritte
 

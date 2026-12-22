@@ -93,7 +93,19 @@
       "Last regeneration": "Letzte Regeneration",
       "Remaining capacity": "Restkapazität",
       "Routine maintenance": "Letzte Routinewartung",
-      "Expert maintenance": "Letzte Expertenwartung"
+      "Expert maintenance": "Letzte Expertenwartung",
+      "%s years ago": "vor %s Jahren",
+      "1 year ago": "vor 1 Jahr",
+      "%s months ago": "vor %s Monaten",
+      "1 month ago": "vor 1 Monat",
+      "Regenerations": "Regenerationen",
+      "Salt used in total": "Salzverbrauch gesamt",
+      "Water": "Wasser",
+      "Average per day this month": "Ø pro Tag im Monat",
+      "Output since setup": "Ausgangswasser gesamt",
+      "Regeneration": "Regeneration",
+      "Maintenance and device": "Wartung und Gerät",
+      "Firmware": "Firmware"
     }
   }
 }

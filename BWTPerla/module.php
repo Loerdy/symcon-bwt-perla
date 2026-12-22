@@ -91,7 +91,8 @@ class BWTPerla extends IPSModuleStrict
 
         $this->RegisterTimer(self::TIMER_UPDATE, 0, 'BWTP_Update(' . $this->InstanceID . ');');
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML);
+        // The same HTML is also used for the maximized tile (IP-Symcon 9.1 or later).
+        $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN);
     }
 
     public function ApplyChanges(): void
@@ -336,6 +337,7 @@ class BWTPerla extends IPSModuleStrict
             'year'              => $int('WaterTreatedCurrentYear_l'),
             'total'             => $int('BlendedWaterSinceSetup_l'),
             'regenerationCount' => $int('RegenerationCountSinceSetup'),
+            'saltTotal'         => $int('RegenerativSinceSetup_g'),
             'columns'           => $columns,
             'serviceCustomer'   => $this->parseDate($raw['LastServiceCustomer'] ?? null),
             // The API spells this field "Technican".
