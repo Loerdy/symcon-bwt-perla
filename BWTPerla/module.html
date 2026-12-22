@@ -1,0 +1,340 @@
+<style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+
+    /* Text color and font come from the visualization; only signal colors are fixed. */
+    body {
+        --line: color-mix(in srgb, currentColor 18%, transparent);
+        --soft: color-mix(in srgb, currentColor 7%, transparent);
+        --water: #2a86d1;
+        --chalk: #a9a294;
+        --warn: #d98a00;
+        --bad: #d93b3b;
+        --good: #2f9e5b;
+    }
+
+    .tile {
+        container: tile / size;
+        box-sizing: border-box;
+        height: 100%;
+        padding: 32px 14px 12px;
+    }
+    .layout {
+        display: grid;
+        grid-template: "notice notice" auto "tank info" minmax(0, 1fr) "chart chart" auto "facts facts" auto / auto minmax(0, 1fr);
+        gap: 12px 20px;
+        height: 100%;
+        font-size: 13px;
+        line-height: 1.3;
+    }
+    .muted { opacity: .68; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    [hidden] { display: none !important; }
+
+    .notice {
+        grid-area: notice;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        --tone: var(--warn);
+        background: color-mix(in srgb, var(--tone) 16%, transparent);
+        font-weight: 600;
+    }
+    .notice.bad { --tone: var(--bad); }
+    .notice svg { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--tone); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .notice span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+    /* Salt container: the grains rise and fall with the level. */
+    .tank { grid-area: tank; display: flex; align-items: center; gap: 12px; min-height: 0; }
+    .vessel {
+        position: relative;
+        height: 100%;
+        max-height: min(170px, 40cqh);
+        min-height: 44px;
+        aspect-ratio: 5 / 7;
+        box-sizing: border-box;
+        border: 2px solid var(--line);
+        border-top-width: 5px;
+        border-radius: 8px 8px 16px 16px;
+        background: var(--soft);
+        overflow: hidden;
+    }
+    .salt {
+        position: absolute;
+        inset: auto 0 0;
+        height: 0;
+        background:
+            radial-gradient(circle at 35% 30%, #fff 0 22%, #d5e0ea 60%, transparent 64%) 0 0 / 11px 11px,
+            radial-gradient(circle at 35% 30%, #f7fafc 0 20%, #c3d1de 60%, transparent 64%) 5.5px 5.5px / 11px 11px,
+            #9fb4c7;
+        border-top: 2px solid #8aa3b9;
+        transition: height .8s ease;
+    }
+    .low .salt { border-top-color: var(--warn); }
+    .big { font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+    .big small { font-size: .5em; font-weight: 400; letter-spacing: 0; margin-left: .15em; }
+    .salt-text > * + * { margin-top: 4px; }
+    .low .salt-text .big::after { content: " !"; color: var(--warn); }
+
+    .info { grid-area: info; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
+    .usage { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+    .usage > div:last-child { text-align: right; }
+    .flow { font-size: 18px; font-weight: 600; }
+
+    /* Pipe: chalky raw water becomes soft water. */
+    .pipe-row { display: grid; grid-template-columns: auto minmax(30px, 1fr) auto; align-items: center; gap: 2px 10px; }
+    .pipe-row b { font-size: 18px; font-weight: 600; }
+    .pipe-row .out { text-align: right; }
+    .pipe { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--chalk) 25%, var(--water) 75%); overflow: hidden; }
+    .pipe::after {
+        content: "";
+        position: absolute;
+        inset: 0 -40px 0 0;
+        background: repeating-linear-gradient(90deg, transparent 0 24px, rgba(255, 255, 255, .55) 24px 32px, transparent 32px 40px);
+        opacity: 0;
+    }
+    .flowing .pipe::after { opacity: 1; animation: run 1.1s linear infinite; }
+    @keyframes run { from { transform: translateX(-40px); } to { transform: none; } }
+
+    .chart { grid-area: chart; min-width: 0; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .tabs { display: flex; background: var(--soft); border-radius: 8px; padding: 2px; }
+    .tabs button { border: 0; background: none; color: inherit; font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer; opacity: .75; }
+    .tabs button[aria-pressed=true] { background: var(--card-color, Canvas); opacity: 1; font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+    .tabs button:focus-visible { outline: 2px solid var(--water); }
+    .readout { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bars { display: flex; align-items: stretch; height: clamp(74px, 26cqh, 260px); border-bottom: 1px solid var(--line); }
+    .bar { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 1px; }
+    .bar i { display: block; width: 100%; max-width: 34px; margin: 0 auto; background: var(--water); border-radius: 3px 3px 0 0; }
+    .bars:hover .bar:not(.on) i, .bars.touched .bar:not(.on) i { opacity: .4; }
+    .axis { position: relative; height: 16px; font-size: 11px; }
+    .axis span { position: absolute; transform: translateX(-50%); top: 2px; }
+
+    .facts { grid-area: facts; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+    .facts b { display: block; font-size: 13px; font-weight: 600; }
+    .facts div { min-width: 0; }
+
+    .empty { height: 100%; display: grid; place-content: center; text-align: center; padding: 0 10px; font-size: 14px; }
+
+    /* Less important parts disappear step by step when the tile gets smaller. */
+    @container tile (max-height: 400px) or (max-width: 300px) { .facts { display: none; } }
+    @container tile (max-height: 320px) or (max-width: 300px) { .chart { display: none; } }
+    @container tile (max-width: 460px) {
+        .layout { column-gap: 14px; }
+        .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .usage > div:last-child, .salt-text .muted:last-child, .pipe-row .muted { display: none; }
+        .vessel { max-height: 120px; }
+        .big { font-size: 26px; }
+        .pipe-row b { font-size: 15px; }
+    }
+    @container tile (max-width: 460px) and (max-height: 520px) { .facts { display: none; } }
+    @container tile (max-height: 190px) {
+        .pipe-row .muted { display: none; }
+        .notice { padding: 3px 8px; }
+        .notice span { -webkit-line-clamp: 1; }
+        .info { gap: 8px; }
+        .layout { row-gap: 8px; }
+    }
+    @container tile (max-width: 300px) {
+        .layout { grid-template: "notice" auto "tank" minmax(0, 1fr) / minmax(0, 1fr); }
+        .info { display: none; }
+        .tank { justify-content: center; }
+        .vessel { max-height: 90px; }
+    }
+    @container tile (max-height: 150px) {
+        .notice span { font-size: 12px; }
+        .vessel { min-height: 0; }
+        .salt-text .muted, .usage .muted { display: none; }
+        .big { font-size: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .flowing .pipe::after { animation: none; } .salt { transition: none; } }
+</style>
+
+<div class="tile">
+    <div class="empty muted" id="empty"></div>
+    <div class="layout" id="layout" hidden>
+        <div class="notice" id="notice" role="status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.01"/></svg>
+            <span id="noticeText"></span>
+        </div>
+        <div class="tank" id="tank">
+            <div class="vessel"><div class="salt" id="salt"></div></div>
+            <div class="salt-text">
+                <div class="muted" data-t="Salt"></div>
+                <div class="big num"><span id="saltLevel"></span><small>%</small></div>
+                <div id="saltDays" class="num"></div>
+                <div id="saltDate" class="muted num"></div>
+            </div>
+        </div>
+        <div class="info">
+            <div class="usage">
+                <div>
+                    <div class="muted" data-t="Treated today"></div>
+                    <div class="big num"><span id="today"></span><small>l</small></div>
+                </div>
+                <div>
+                    <div class="muted" data-t="Flow"></div>
+                    <div class="flow num" id="flow"></div>
+                </div>
+            </div>
+            <div class="pipe-row" id="pipeRow">
+                <b class="num" id="hardIn"></b><div class="pipe"></div><b class="num out" id="hardOut"></b>
+                <span class="muted" data-t="Raw water"></span><span></span><span class="muted out" data-t="Soft water"></span>
+            </div>
+        </div>
+        <div class="chart" id="chart">
+            <div class="chart-head">
+                <div class="readout num" id="readout" aria-live="polite"></div>
+                <div class="tabs" id="tabs">
+                    <button type="button" data-range="day" data-t="Day"></button>
+                    <button type="button" data-range="month" data-t="Month"></button>
+                    <button type="button" data-range="year" data-t="Year"></button>
+                </div>
+            </div>
+            <div class="bars" id="bars" role="img"></div>
+            <div class="axis muted num" id="axis"></div>
+        </div>
+        <div class="facts" id="facts"></div>
+    </div>
+</div>
+
+<script>
+    var STATUS_ACTIVE = 102, STATUS_INACTIVE = 104;
+    var state = null, range = 'day';
+    var $ = function (id) { return document.getElementById(id); };
+    var number = function (value) { return value === null || value === undefined ? '–' : Math.round(value).toLocaleString(); };
+    var date = function (seconds, options) {
+        return seconds ? new Date(seconds * 1000).toLocaleString([], options || { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
+    };
+
+    document.querySelectorAll('[data-t]').forEach(function (node) { node.textContent = translate(node.dataset.t); });
+
+    function handleMessage(message) {
+        state = typeof message === 'string' ? JSON.parse(message) : message;
+        render();
+    }
+
+    function render() {
+        var data = state.data;
+        $('layout').hidden = !data;
+        $('empty').hidden = !!data;
+        if (!data) {
+            $('empty').textContent = translate(state.status === STATUS_ACTIVE ? 'Waiting for data …' : state.status === STATUS_INACTIVE ? 'Not active. Please check the configuration.' : 'No connection to the device');
+            return;
+        }
+
+        renderNotice(data);
+
+        $('salt').style.height = data.saltLevel + '%';
+        $('tank').classList.toggle('low', data.saltLevel <= 20);
+        $('saltLevel').textContent = number(data.saltLevel);
+        $('saltDays').textContent = data.saltDays === null ? '' : translate('for %s days').replace('%s', number(data.saltDays));
+        $('saltDate').textContent = data.saltDays === null ? '' : translate('until') + ' ' + date(state.updated + data.saltDays * 86400);
+
+        $('today').textContent = number(data.today);
+        $('flow').textContent = number(data.flow) + ' l/h';
+        $('pipeRow').classList.toggle('flowing', state.status === STATUS_ACTIVE && data.flow > 0);
+        $('hardIn').textContent = number(data.hardnessIn) + ' °dH';
+        $('hardOut').textContent = number(data.hardnessOut) + ' °dH';
+
+        renderFacts(data);
+        renderChart();
+    }
+
+    function renderNotice(data) {
+        var texts = [], bad = data.severity >= 2 || data.outOfService;
+        if (state.status !== STATUS_ACTIVE) {
+            texts.push(translate(state.status === STATUS_INACTIVE ? 'Updates are switched off' : 'No connection to the device') + ' – ' + translate('last data') + ' ' + date(state.updated, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }));
+        }
+        if (data.outOfService) { texts.push(translate('Out of service')); }
+        texts = texts.concat(data.messages);
+        if (data.severity > 0 && !data.messages.length) { texts.push(translate('The device reports a problem')); }
+        if (data.holiday === 1) { texts.push(translate('Holiday mode is on')); }
+        if (data.holiday > 1) { texts.push(translate('Holiday mode starts') + ' ' + date(data.holiday)); }
+        $('noticeText').textContent = texts.join(' · ');
+        $('notice').hidden = !texts.length;
+        $('notice').classList.toggle('bad', bad);
+    }
+
+    function renderFacts(data) {
+        var facts = [];
+        data.columns.forEach(function (column, index) {
+            var suffix = data.columns.length > 1 ? ' ' + (index + 1) : '';
+            facts.push([translate('Last regeneration') + suffix, date(column.lastRegeneration, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })]);
+            facts.push([translate('Remaining capacity') + suffix, column.remaining === null ? '–' : '≈ ' + number(column.remaining) + ' l']);
+        });
+        facts.push([translate('Routine maintenance'), date(data.serviceCustomer)]);
+        facts.push([translate('Expert maintenance'), date(data.serviceExpert)]);
+        $('facts').replaceChildren.apply($('facts'), facts.map(function (fact) {
+            var box = document.createElement('div'), label = document.createElement('span'), value = document.createElement('b');
+            label.className = 'muted';
+            label.textContent = fact[0];
+            value.className = 'num';
+            value.textContent = fact[1];
+            box.append(label, value);
+            return box;
+        }));
+    }
+
+    function slotLabel(index) {
+        if (range === 'day') {
+            var hour = String(Math.floor(index / 2)).padStart(2, '0');
+            return index % 2 ? hour + ':30–' + hour + ':59' : hour + ':00–' + hour + ':29';
+        }
+        var now = new Date(state.updated * 1000);
+        return range === 'month'
+            ? new Date(now.getFullYear(), now.getMonth(), index + 1).toLocaleDateString([], { day: 'numeric', month: 'long' })
+            : new Date(now.getFullYear(), index, 1).toLocaleDateString([], { month: 'long' });
+    }
+
+    function showTotal() {
+        var data = state.data;
+        var value = { day: data.today, month: data.month, year: data.year }[range];
+        $('readout').textContent = translate({ day: 'Today', month: 'This month', year: 'This year' }[range]) + ': ' + number(value) + ' l';
+        $('bars').classList.remove('touched');
+        document.querySelectorAll('.bar.on').forEach(function (bar) { bar.classList.remove('on'); });
+    }
+
+    function renderChart() {
+        $('chart').hidden = !state.history;
+        if (!state.history) { return; }
+        document.querySelectorAll('#tabs button').forEach(function (button) { button.setAttribute('aria-pressed', button.dataset.range === range); });
+
+        var values = state.history[range], max = Math.max.apply(null, values.concat(1));
+        $('bars').replaceChildren.apply($('bars'), values.map(function (value, index) {
+            var bar = document.createElement('div'), fill = document.createElement('i');
+            bar.className = 'bar';
+            fill.style.height = value > 0 ? 'max(2px, ' + value / max * 100 + '%)' : '0';
+            bar.append(fill);
+            var show = function () {
+                showTotal();
+                bar.classList.add('on');
+                $('bars').classList.add('touched');
+                $('readout').textContent = slotLabel(index) + ': ' + number(value) + ' l';
+            };
+            bar.addEventListener('pointerenter', show);
+            bar.addEventListener('click', show);
+            return bar;
+        }));
+        $('bars').setAttribute('aria-label', values.map(function (value, index) { return slotLabel(index) + ' ' + value + ' l'; }).join(', '));
+
+        var ticks = { day: [0, 12, 24, 36], month: [0, 6, 13, 20, 27], year: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }[range];
+        $('axis').replaceChildren.apply($('axis'), ticks.map(function (index) {
+            var tick = document.createElement('span');
+            tick.style.left = (index + (range === 'day' ? 0 : .5)) / values.length * 100 + '%';
+            if (range === 'day' && index === 0) { tick.style.transform = 'none'; }
+            tick.textContent = range === 'day' ? index / 2 + ':00' : range === 'month' ? index + 1 + '.' : new Date(2026, index, 1).toLocaleDateString([], { month: 'narrow' });
+            return tick;
+        }));
+        showTotal();
+    }
+
+    $('bars').addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') { showTotal(); } });
+    $('tabs').addEventListener('click', function (event) {
+        if (event.target.dataset.range) {
+            range = event.target.dataset.range;
+            renderChart();
+        }
+    });
+</script>

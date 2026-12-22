@@ -1,0 +1,14 @@
+{
+  "id": "{42882337-35E9-D2E8-13F8-E4C260F87BB9}",
+  "name": "BWTPerla",
+  "type": 3,
+  "vendor": "BWT",
+  "aliases": [
+    "BWT Perla Enthärtungsanlage"
+  ],
+  "url": "https://github.com/Loerdy/symcon-bwt-perla",
+  "parentRequirements": [],
+  "childRequirements": [],
+  "implemented": [],
+  "prefix": "BWTP"
+}

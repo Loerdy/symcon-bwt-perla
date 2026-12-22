@@ -1,0 +1,34 @@
+{
+  "elements": [
+    { "type": "CheckBox", "name": "Active", "caption": "Active" },
+    { "type": "ValidationTextBox", "name": "Host", "caption": "IP address or host name" },
+    { "type": "PasswordTextBox", "name": "Password", "caption": "Login code" },
+    { "type": "Label", "caption": "The local API must be enabled on the device (Settings > General > Connection). The login code was sent by BWT with the registration e-mail." },
+    { "type": "NumberSpinner", "name": "UpdateInterval", "caption": "Update interval", "minimum": 30, "maximum": 3600, "suffix": " s" },
+    { "type": "CheckBox", "name": "ShowHistory", "caption": "Show consumption chart (day, month, year)" },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Optional status variables",
+      "items": [
+        { "type": "Label", "caption": "The tile works without any variable. Each enabled variable counts towards the Symcon license. Disabled variables are deleted." },
+        { "type": "CheckBox", "name": "VarCurrentFlow", "caption": "Current flow rate" },
+        { "type": "CheckBox", "name": "VarTreatedToday", "caption": "Treated water today" },
+        { "type": "CheckBox", "name": "VarWaterTotal", "caption": "Total water since setup" },
+        { "type": "CheckBox", "name": "VarSaltLevel", "caption": "Salt level" },
+        { "type": "CheckBox", "name": "VarSaltDays", "caption": "Salt remaining days" },
+        { "type": "CheckBox", "name": "VarRegenerationCount", "caption": "Number of regenerations" },
+        { "type": "CheckBox", "name": "VarAlert", "caption": "Alert" },
+        { "type": "CheckBox", "name": "VarMessages", "caption": "Device messages" }
+      ]
+    }
+  ],
+  "actions": [
+    { "type": "Button", "caption": "Update now", "onClick": "echo BWTP_Update($id) ? 'OK' : 'Error - see instance status and debug output';" }
+  ],
+  "status": [
+    { "code": 201, "icon": "error", "caption": "The host is invalid or the update interval is out of range." },
+    { "code": 202, "icon": "error", "caption": "The device cannot be reached." },
+    { "code": 203, "icon": "error", "caption": "Login failed. Please check the login code." },
+    { "code": 204, "icon": "error", "caption": "The device returned an invalid response." }
+  ]
+}
